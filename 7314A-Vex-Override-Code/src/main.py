@@ -100,11 +100,13 @@ class Toggle:
 class Robot:
     #list of all the motors ports
     #fr = Motor(Ports.PORT10) C
-    #claw_motor = Motor(Ports.PORT7) 
+    #claw_motor = Motor(Ports.PORT15) C
     #fl = Motor(Ports.PORT1) C
     #bl = Motor(Ports.PORT11) C
     #br = Motor(Ports.PORT20) C
-    #toggle_motor = Motor(Ports.PORT3)
+    #toggle_motor = Motor(Ports.PORT5) 
+    #dr4b_left_motor = Motor(Ports.PORT2) C
+    #dr4b_right_motor = Motor(Ports.PORT9) C
 
     def __init__(self):
         # FR 11, FL 12, BR 8, BL 4, CLAW SWING 10, BOTTOM INTAKE 6
@@ -128,9 +130,9 @@ class Robot:
         br = Motor(Ports.PORT20, False)
         self.drive_base = MecanumDrive(fl, fr, bl, br)
 
-        self.claw = Claw(Motor(Ports.PORT2, True)) 
-        self.DR4B = DR4B(Motor(Ports.PORT3, True), Motor(Ports.PORT4, False))
-        self.toggle = Toggle(Motor(Ports.PORT9))
+        self.claw = Claw(Motor(Ports.PORT15, True)) 
+        self.DR4B = DR4B(Motor(Ports.PORT2, True), Motor(Ports.PORT9, False))
+        self.toggle = Toggle(Motor(Ports.PORT5))
         self.pneumatics = Pneumatics(DigitalOut(self.brain.three_wire_port.a))
 
     def autonomous(self):
