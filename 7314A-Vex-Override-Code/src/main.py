@@ -8,7 +8,6 @@
 # ---------------------------------------------------------------------------- #
 
 # Library imports
-from token import PERCENT
 
 from vex import * # `type: ignore
 
@@ -19,14 +18,14 @@ class DR4B:
 
     def up(self):
         self.left_lift_motor.spin(FORWARD, 50, PERCENT)
-        self.right_lift_motor.spin(FORWARD, 50, PERCENT)
+        self.right_lift_motor.spin(REVERSE, 50, PERCENT)
 
     def down(self):
         self.left_lift_motor.spin(REVERSE, 50, PERCENT)
-        self.right_lift_motor.spin(REVERSE, 50, PERCENT)
+        self.right_lift_motor.spin(FORWARD, 50, PERCENT)
 
     def stop(self):
-        self.left_lift_motor.stop()
+        self.left_lift_motor.stop() 
         self.right_lift_motor.stop()
 
     #future setpoints stuff
@@ -105,20 +104,14 @@ class Robot:
     #bl = Motor(Ports.PORT11) C
     #br = Motor(Ports.PORT20) C
     #toggle_motor = Motor(Ports.PORT5) 
-    #dr4b_left_motor = Motor(Ports.PORT2) C
-    #dr4b_right_motor = Motor(Ports.PORT9) C
+    #dr4b_left_motor = Motor(Ports.PORT9) C
+    #dr4b_right_motor = Motor(Ports.PORT2) C
 
     def __init__(self):
         # FR 11, FL 12, BR 8, BL 4, CLAW SWING 10, BOTTOM INTAKE 6
         #button list
-        #R1 = intake in
-        #L1 = swing arm fowards
         #A = claw open
         #B = claw close
-        #R2 = intake out
-        #L2 = swing arm backwards
-        #up = open pneumatics
-        #down = close pneumatics
 
         self.brain = Brain()
         self.controller = Controller()
@@ -131,7 +124,7 @@ class Robot:
         self.drive_base = MecanumDrive(fl, fr, bl, br)
 
         self.claw = Claw(Motor(Ports.PORT15, True)) 
-        self.DR4B = DR4B(Motor(Ports.PORT2, True), Motor(Ports.PORT9, False))
+        self.DR4B = DR4B(Motor(Ports.PORT9, True), Motor(Ports.PORT2, True))
         self.toggle = Toggle(Motor(Ports.PORT5))
         self.pneumatics = Pneumatics(DigitalOut(self.brain.three_wire_port.a))
 
@@ -140,11 +133,11 @@ class Robot:
         self.brain.screen.print("autonomous code")
         # self.inertial.calibrate()
         # wait(2, SECONDS)
-        self.toggle.turn_down
+        self.toggle.turn_down()
 
         # Spin the motor forward once, then reset
 
-        self.toggle.stop
+        self.toggle.stop()
         self.toggle.spin_for(FORWARD, 360, DEGREES)
         wait(1, SECONDS)
         self.drive_base.drive_for(FORWARD, 20, INCHES)
@@ -198,10 +191,6 @@ class Robot:
         self.brain.screen.set_cursor(6, 1)
         self.brain.screen.print("Motors work well below 120°F")
         self.brain.screen.set_cursor(4, 1)
-        self.brain.screen.print("bottom intake: " + str(self.conveyer_motor.conveyer_motor.temperature(TemperatureUnits.FAHRENHEIT)) + "°F") 
-        self.brain.screen.set_cursor(5, 1)
-        self.brain.screen.print("top intake: " + str(self.intake.half_motor.temperature(TemperatureUnits.FAHRENHEIT)) + "°F")
-
         # Intake Pneumatics
     
         if(self.controller.buttonUp.pressing()):
