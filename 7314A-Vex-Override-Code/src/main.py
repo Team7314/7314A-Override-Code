@@ -9,7 +9,7 @@
 
 # Library imports
 
-from vex import * # `type: ignore
+from vex import *
 
 class DR4B:
     def __init__(self, left_lift_motor, right_lift_motor):
@@ -17,21 +17,24 @@ class DR4B:
         self.right_lift_motor = right_lift_motor
 
     def up(self):
-        self.left_lift_motor.spin(FORWARD, 50, PERCENT)
-        self.right_lift_motor.spin(REVERSE, 50, PERCENT)
+        self.left_lift_motor.spin(FORWARD, 75, PERCENT)
+        self.right_lift_motor.spin(REVERSE, 75, PERCENT)
 
     def down(self):
-        self.left_lift_motor.spin(REVERSE, 50, PERCENT)
-        self.right_lift_motor.spin(FORWARD, 50, PERCENT)
+        self.left_lift_motor.spin(REVERSE, 75, PERCENT)
+        self.right_lift_motor.spin(FORWARD, 75, PERCENT)
 
     def stop(self):
         self.left_lift_motor.stop() 
         self.right_lift_motor.stop()
 
-    #future setpoints stuff
-    #def up(self):
-        #self.left_lift_motor.spin_for(FORWARD, 20, DEGREES)
-        #self.right_lift_motor.spin_for(FORWARD, 20, DEGREES)
+    def up_setpoint(self):
+        self.left_lift_motor.spin_for(FORWARD, 20, DEGREES)
+        self.right_lift_motor.spin_for(REVERSE, 20, DEGREES)
+
+    def down_setpoint(self):
+        self.left_lift_motor.spin_for(REVERSE, 20, DEGREES)
+        self.right_lift_motor.spin_for(FORWARD, 20, DEGREES)
 
 class MecanumDrive:
     def __init__(self, fl, fr, bl, br):
@@ -48,10 +51,10 @@ class MecanumDrive:
         fr_speed = fwd - strafe - turn
         bl_speed = fwd - strafe + turn
         br_speed = fwd + strafe - turn
-        self.fl.spin(FORWARD, fl_speed, PERCENT)
-        self.fr.spin(FORWARD, fr_speed, PERCENT)
-        self.bl.spin(FORWARD, bl_speed, PERCENT)
-        self.br.spin(FORWARD, br_speed, PERCENT)
+        self.fl.spin(FORWARD, fl_speed * 0.75, PERCENT)
+        self.fr.spin(FORWARD, fr_speed * 0.75, PERCENT)
+        self.bl.spin(FORWARD, bl_speed * 0.75, PERCENT)
+        self.br.spin(FORWARD, br_speed * 0.75, PERCENT)
 
     def drive_for(self, direction, distance, unit):
         self._drivetrain.drive_for(direction, distance, unit)
@@ -72,7 +75,7 @@ class Claw:
     def stop(self):
         self._motor.stop()
 
-class Pneumatics:
+class PneumaticController:
     def __init__(self, pneumatics):
         self._pneumatics = pneumatics
 
@@ -92,6 +95,9 @@ class Toggle:
     def turn_down(self):
         self.motor.spin(REVERSE, 100, PERCENT)
 
+    def spin_for(self, direction, rotation, unit):
+        self.motor.spin_for(direction, rotation, unit)
+
     def stop(self):
         self.motor.stop()
 
@@ -99,7 +105,7 @@ class Toggle:
 class Robot:
     #list of all the motors ports
     #fr = Motor(Ports.PORT10) C
-    #claw_motor = Motor(Ports.PORT15) C
+    #claw_motor = Motor(Ports.PORT16) C
     #fl = Motor(Ports.PORT1) C
     #bl = Motor(Ports.PORT11) C
     #br = Motor(Ports.PORT20) C
@@ -116,17 +122,17 @@ class Robot:
         self.brain = Brain()
         self.controller = Controller()
         self.inertial = Inertial(Ports.PORT15)
-        self.pneumatics = Pneumatics(DigitalOut(self.brain.three_wire_port.a))
+        self.pneumatics = PneumaticController(DigitalOut(self.brain.three_wire_port.a))
         fl = Motor(Ports.PORT1, True)
         fr = Motor(Ports.PORT10, False)
         bl = Motor(Ports.PORT11, True)
         br = Motor(Ports.PORT20, False)
         self.drive_base = MecanumDrive(fl, fr, bl, br)
 
-        self.claw = Claw(Motor(Ports.PORT15, True)) 
+        self.claw = Claw(Motor(Ports.PORT16, True)) 
         self.DR4B = DR4B(Motor(Ports.PORT9, True), Motor(Ports.PORT2, True))
-        self.toggle = Toggle(Motor(Ports.PORT5))
-        self.pneumatics = Pneumatics(DigitalOut(self.brain.three_wire_port.a))
+        self.toggle = Toggle(Motor(Ports.PORT6, True))
+        self.pneumatics = PneumaticController(DigitalOut(self.brain.three_wire_port.a))
 
     def autonomous(self):
         self.brain.screen.clear_screen()
@@ -137,10 +143,9 @@ class Robot:
 
         # Spin the motor forward once, then reset
 
-        self.toggle.stop()
         self.toggle.spin_for(FORWARD, 360, DEGREES)
         wait(1, SECONDS)
-        self.drive_base.drive_for(FORWARD, 20, INCHES)
+        self.drive_base.drive_for(REVERSE, 20, INCHES)
         self.drive_base.turn_for(RIGHT, 360, DEGREES)
         # self.drive_base.turn_for(RIGHT, 90, DEGREES)
         # self.drive_base.drive_for(FORWARD, 24, INCHES)
@@ -177,8 +182,16 @@ class Robot:
             self.DR4B.up()
         elif(self.controller.buttonL1.pressing()):
             self.DR4B.down()
-        else:
+        elif(not self.controller.buttonUp.pressing() and not self.controller.buttonDown.pressing()):
             self.DR4B.stop()
+
+    def DR4B_setpoint_control(self):
+        if(self.controller.buttonR1.pressing() or self.controller.buttonL1.pressing()):
+            return
+        if(self.controller.buttonUp.pressing()):
+            self.DR4B.up_setpoint()
+        elif(self.controller.buttonDown.pressing()):
+            self.DR4B.down_setpoint()
 
     def show_motor_temperatures(self):
         # self.brain.screen.clear_screen()
@@ -193,9 +206,9 @@ class Robot:
         self.brain.screen.set_cursor(4, 1)
         # Intake Pneumatics
     
-        if(self.controller.buttonUp.pressing()):
+        if(self.controller.buttonX.pressing()):
              self.pneumatics.open()
-        if(self.controller.buttonDown.pressing()):
+        if(self.controller.buttonY.pressing()):
              self.pneumatics.close()
 
     def user_control(self):
@@ -208,6 +221,7 @@ class Robot:
             self.claw_control()
             self.DR4B_control()
             self.show_motor_temperatures()
+            self.DR4B_setpoint_control()
 
 rollingrobot = Robot()
 
@@ -221,4 +235,4 @@ def user_control():
 comp = Competition(user_control, autonomous)
 
 # actions to do when the program starts
-rollingrobot.brain.screen.clear_screen()
+rollingrobot.brain.screen.clear_screen() 
